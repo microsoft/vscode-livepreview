@@ -12,6 +12,12 @@ import { isFileInjectable } from '../utils/utils';
 import { Connection } from '../connectionInfo/connection';
 import { randomBytes } from 'crypto';
 
+// History and file-type checks use the page alone, matching the pathname the page reports once loaded.
+function withoutFragment(address: string): string {
+	const index = address.indexOf('#');
+	return index === -1 ? address : address.substring(0, index);
+}
+
 /**
  * @description the object responsible for communicating messages to the webview.
  */
@@ -50,7 +56,10 @@ export class WebviewComm extends Disposable {
 
 		// Set the webview's html content
 		this.goToFile(initialFile, false);
-		this._pageHistory?.addHistory(initialFile, currentConnection);
+		this._pageHistory?.addHistory(
+			withoutFragment(initialFile),
+			currentConnection
+		);
 		this.currentAddress = initialFile;
 	}
 
@@ -140,7 +149,7 @@ export class WebviewComm extends Disposable {
 
 		// If we can't rely on inline script to update panel title,
 		// then set panel title manually
-		if (!isFileInjectable(URLExt)) {
+		if (!isFileInjectable(withoutFragment(URLExt))) {
 			this._onPanelTitleChange.fire({
 				title: '',
 				pathname: URLExt,
@@ -152,7 +161,7 @@ export class WebviewComm extends Disposable {
 			});
 		}
 		if (updateHistory) {
-			this.handleNewPageLoad(URLExt, connection);
+			this.handleNewPageLoad(withoutFragment(URLExt), connection);
 		}
 	}
 
@@ -311,7 +320,7 @@ export class WebviewComm extends Disposable {
 					</div>
 				</div>
 				<div class="content">
-					<iframe id="hostedContent" src="${httpURL}"></iframe>
+					<iframe id="hostedContent" data-src="${httpURL}"></iframe>
 				</div>
 			</div>
 			<div id="link-preview"></div>
@@ -372,11 +381,13 @@ export class WebviewComm extends Disposable {
 	 * @description perform the appropriate updates when a new page loads.
 	 * @param {string} pathname path to file that loaded.
 	 * @param {string} panelTitle the panel title of file (if applicable).
+	 * @param {string} hash the fragment the page loaded at (if any), kept so that reloads return to it.
 	 */
 	public handleNewPageLoad(
 		pathname: string,
 		connection: Connection,
-		panelTitle = ''
+		panelTitle = '',
+		hash = ''
 	): void {
 		// only load relative addresses
 		if (pathname.length > 0 && pathname[0] != '/') {
@@ -384,7 +395,7 @@ export class WebviewComm extends Disposable {
 		}
 
 		this._onPanelTitleChange.fire({ title: panelTitle, pathname, connection });
-		this.currentAddress = pathname;
+		this.currentAddress = pathname + hash;
 		const response = this._pageHistory?.addHistory(pathname, connection);
 		if (response) {
 			for (const action of response.actions) {
