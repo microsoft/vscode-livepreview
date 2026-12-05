@@ -4,7 +4,11 @@
 
 An extension that hosts a local server for you to preview your web projects on!
 
-This extension is most useful for projects where a server is not already created (e.g. not for apps using React, Angular, etc.). To work with these, feel free to use the [integrated browser in VS Code](https://code.visualstudio.com/docs/debugtest/integrated-browser).
+For a quick look at a local HTML file, use **Open in Integrated Browser** in VS Code. The [built-in browser](https://code.visualstudio.com/docs/debugtest/integrated-browser) opens the file directly, without this extension or a local server.
+
+Use **Live Preview** when your project does not already run a development server and you want an HTTP URL, live refresh as you edit, or a persistent server task with request logging. Live Preview can show its served page in the Integrated Browser or an external browser.
+
+If your project already runs its own development server (for example, a React or Angular app), open that server's URL in the Integrated Browser instead.
 
 ## Table of Contents
 - [Features](#features)
