@@ -149,7 +149,8 @@ export class BrowserPreview extends Disposable {
 				this._webviewComm.handleNewPageLoad(
 					msgJSON.path.pathname,
 					this.currentConnection,
-					msgJSON.title
+					msgJSON.title,
+					msgJSON.path.hash
 				);
 				return;
 			}
@@ -190,11 +191,15 @@ export class BrowserPreview extends Disposable {
 			case 'get-window-id':
 				this.windowId = message.id;
 				if (this.windowId) {
+					// Read the address before awaiting: an `update-path` from the page being replaced
+					// can arrive meanwhile and would overwrite the address this webview was loaded with.
+					const currentAddress = this.currentAddress;
 					const currentFullAddress = await this.currentConnection.resolveExternalHTTPUri();
-					const url = new URL(this.currentAddress, currentFullAddress.toString(true));
+					const url = new URL(currentAddress, currentFullAddress.toString(true));
 					if (!url.searchParams.has('serverWindowId')) {
 						url.searchParams.set('serverWindowId', this.windowId.toString());
-						this._webviewComm.currentAddress = url.pathname + url.search;
+						this._webviewComm.currentAddress =
+							url.pathname + url.search + url.hash;
 						this._webviewComm.reloadWebview();
 					}
 				}
