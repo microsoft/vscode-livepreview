@@ -335,6 +335,6 @@
     "@vscode/codicons": "^0.0.45",
     "@vscode/extension-telemetry": "^1.5.1",
     "mime": "^4.1.0",
-    "ws": "^8.21.0"
+    "ws": "^8.23.0"
   }
 }
