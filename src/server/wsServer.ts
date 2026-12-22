@@ -131,22 +131,30 @@ export class WSServer extends Disposable {
 	 */
 	private _startWSServer(basePath: string): Promise<void> {
 		return new Promise((resolve, reject) => {
+			const createServer = (): void => {
+				this._wss = new WSServerWithOriginCheck({
+					port: this._connection.wsPort,
+					host: this._connection.host,
+					path: this._connection.wsPath,
+				});
+
+				this._wss.on('connection', (ws: WebSocket) =>
+					this._handleWSConnection(basePath, ws)
+				);
+				this._wss.on('error', (err: Error) => _handleWSError(err));
+				this._wss.on('listening', () => {
+					console.log(`Websocket server is running on port ${this._connection.wsPort}`);
+					resolve();
+				});
+			};
 
 			const _handleWSError = (err: any): void => {
 				if (err.code == 'EADDRINUSE') {
 					this._connection.wsPort++;
-					this._wss = new WSServerWithOriginCheck({
-						port: this._connection.wsPort,
-						host: this._connection.host,
-						path: this._connection.wsPath,
-					});
+					createServer();
 				} else if (err.code == 'EADDRNOTAVAIL') {
 					this._connection.resetHostToDefault();
-					this._wss = new WSServerWithOriginCheck({
-						port: this._connection.wsPort,
-						host: this._connection.host,
-						path: this._connection.wsPath,
-					});
+					createServer();
 				} else {
 					/* __GDPR__
 						"server.err" : {
@@ -163,20 +171,7 @@ export class WSServer extends Disposable {
 				}
 			};
 
-			this._wss = new WSServerWithOriginCheck({
-				port: this._connection.wsPort,
-				host: this._connection.host,
-				path: this._connection.wsPath,
-			});
-
-			this._wss.on('connection', (ws: WebSocket) =>
-				this._handleWSConnection(basePath, ws)
-			);
-			this._wss.on('error', (err: Error) => _handleWSError(err));
-			this._wss.on('listening', () => {
-				console.log(`Websocket server is running on port ${this._connection.wsPort}`);
-				resolve();
-			});
+			createServer();
 		});
 	}
 

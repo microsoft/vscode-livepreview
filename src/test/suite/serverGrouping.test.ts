@@ -6,6 +6,7 @@ import assert from 'assert';
 import sinon from 'sinon';
 import fs from 'fs';
 import http from 'http';
+import net from 'net';
 import vscode from 'vscode';
 import { ConnectionManager } from '../../connectionInfo/connectionManager';
 import { PathUtil } from '../../utils/pathUtil';
@@ -481,6 +482,22 @@ describe('ServerGrouping', () => {
 			assert(serverGrouping.isRunning);
 			serverGrouping.closeServer();
 			openSpy.restore();
+		});
+
+		it("retries on the next port when the WebSocket port is already in use", async () => {
+			const blocker = net.createServer();
+			const blockedWsPort = connection.httpPort + 1;
+			await new Promise<void>((resolve) => blocker.listen(blockedWsPort, '127.0.0.1', resolve));
+
+			try {
+				await serverGrouping.openServer();
+				assert(serverGrouping.isRunning);
+				assert.strictEqual(connection.httpPort, 3000);
+				assert(connection.wsPort > blockedWsPort);
+			} finally {
+				serverGrouping.closeServer();
+				await new Promise<void>((resolve) => blocker.close(() => resolve()));
+			}
 		});
 	});
 });
