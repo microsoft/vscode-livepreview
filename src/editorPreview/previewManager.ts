@@ -62,10 +62,11 @@ export class PreviewManager extends Disposable {
 		file?: vscode.Uri
 	): Promise<void> {
 		const path = file ? await this._fileUriToPath(file, connection) : '/';
+		const fragment = file?.fragment ? `#${encodeURI(file.fragment)}` : '';
 
 		// Check if we should use the integrated browser instead
 		if (await SettingUtil.shouldUseIntegratedBrowser()) {
-			const url = `http://${connection.host}:${connection.httpPort}${path}?vscode-livepreview=true`;
+			const url = `http://${connection.host}:${connection.httpPort}${path}?vscode-livepreview=true${fragment}`;
 			await vscode.commands.executeCommand(INTEGRATED_BROWSER_COMMAND, {
 				url,
 				openToSide: true,
@@ -78,7 +79,7 @@ export class PreviewManager extends Disposable {
 		if (this.currentPanel) {
 			await this.currentPanel.reveal(
 				vscode.ViewColumn.Beside,
-				path,
+				path + fragment,
 				connection
 			);
 			return;
@@ -97,7 +98,7 @@ export class PreviewManager extends Disposable {
 			);
 		}
 
-		this._startEmbeddedPreview(panel, path, connection);
+		this._startEmbeddedPreview(panel, path + fragment, connection);
 	}
 
 	/**
@@ -114,8 +115,9 @@ export class PreviewManager extends Disposable {
 		const path = file
 			? PathUtil.ConvertToPosixPath(await this._fileUriToPath(file, connection))
 			: '/';
+		const fragment = file?.fragment ? `#${encodeURI(file.fragment)}` : '';
 
-		const url = `http://${connection.host}:${connection.httpPort}${path}`;
+		const url = `http://${connection.host}:${connection.httpPort}${path}${fragment}`;
 		if (debug) {
 			vscode.commands.executeCommand('extension.js-debug.debugLink', url);
 		} else {

@@ -26,6 +26,11 @@
 
 	onLoad();
 
+	// Load the page only now, after the stylesheets (which scripts wait for) have sized the frame:
+	// a page that loads into an unsized frame loses the browser's scroll to its URL fragment.
+	const hostedContent = document.getElementById('hostedContent');
+	hostedContent.src = hostedContent.dataset.src;
+
 	/**
 	 * @description run on load.
 	 */
